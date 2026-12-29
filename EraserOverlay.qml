@@ -170,7 +170,7 @@ Item {
                     visible: text !== ""
                     leftPadding: over.s(6)
                     color: over.cut && over.cut.busy ? ThemeBackend.subtext0 : ThemeBackend.text
-                    text: !over.cut ? "" : over.cut.busy ? over.plugin.t("busy") : over.cut.error !== "" ? over.plugin.t("err_" + over.cut.error) : ""
+                    text: !over.cut ? "" : over.cut.busy ? over.plugin.t(over.cut.downloading ? "downloading" : "busy") : over.cut.error !== "" ? over.plugin.t("err_" + over.cut.error) : ""
                 }
             }
 

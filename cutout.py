@@ -1,24 +1,60 @@
 #!/usr/bin/env python3
 # What's in front on the wallpaper, as a mask the size of the screen.
-#   cutout.py <wallpaper> <out.png> <kind> <screen width> <screen height>
+#   cutout.py <wallpaper> <out.png> <kind> <screen width> <screen height> [fetch]
 #   anime    = isnet-anime: drawn characters
 #   photo    = isnet-general-use: anything that clearly stands out (people, a train, a car)
 #   depth:N  = Depth Anything v2 small: everything nearer than N (0 = only the very front .. 100 = almost all);
 #              depth alone picks N itself (where near and far split). For landscapes, where nothing stands out
 #   auto     = anime, else photo, else depth
-# Models are downloaded to ~/.rembg on first use (~170 MB each, depth ~100 MB). The wallpaper stays on the computer.
-# out.png = white with the mask as alpha. Prints {"used": kind, "level": N}. Exit 3 = rembg missing, 4 = nothing found
+# With "fetch", missing models are downloaded to ~/.rembg (~170 MB each, depth ~100 MB). The wallpaper stays on the
+# computer. All of them are checked: depth here, the other two by rembg.
+# out.png = white with the mask as alpha. Prints {"used": kind, "level": N}. Exit 3 = rembg missing, 4 = nothing found,
+# 5 = download failed, 6 = a model is missing and "fetch" was not given
+import fcntl
 import hashlib
 import json
 import os
 import sys
 import urllib.request
 
-DEPTH_URL = "https://huggingface.co/onnx-community/depth-anything-v2-small/resolve/main/onnx/model.onnx"
+DEPTH_URL = "https://huggingface.co/onnx-community/depth-anything-v2-small/resolve/4472b7362082ad9968fee890ca0f1e5aca36b93d/onnx/model.onnx"
+DEPTH_SHA256 = "afb6a5c28f3b6bf1618c6e43f02073ef9dfdc70e937502d51603e57b0a1df10c"
 VERSION = 2
 # rembg moves its models when XDG_DATA_HOME is set: keep them in one place
 for name in ("REMBG_HOME", "U2NET_HOME"):
     os.environ.setdefault(name, os.path.expanduser("~/.rembg"))
+
+FETCH = len(sys.argv) > 6 and sys.argv[6] == "fetch"
+
+
+class Missing(Exception):
+    pass
+
+
+class DownloadFailed(Exception):
+    pass
+
+
+def fetch_depth(model):
+    part, digest = model + ".part", hashlib.sha256()
+    os.makedirs(os.path.dirname(model), exist_ok=True)
+    try:
+        with open(part, "ab") as f:
+            fcntl.flock(f, fcntl.LOCK_EX)  # every screen runs its own copy of this: the second one waits
+            if os.path.exists(model):
+                return
+            f.truncate(0)
+            with urllib.request.urlopen(DEPTH_URL, timeout=30) as r:
+                while chunk := r.read(1 << 20):
+                    f.write(chunk)
+                    digest.update(chunk)
+            f.flush()
+            if digest.hexdigest() != DEPTH_SHA256:
+                f.truncate(0)
+                raise ValueError("the depth model has the wrong checksum")
+            os.replace(part, model)
+    except Exception as e:
+        raise DownloadFailed(e) from e
 
 
 def depth_map(img, src, cache):
@@ -31,9 +67,9 @@ def depth_map(img, src, cache):
     import onnxruntime as ort
     model = os.path.expanduser("~/.rembg/models/depth/model.onnx")
     if not os.path.exists(model):
-        os.makedirs(os.path.dirname(model), exist_ok=True)
-        urllib.request.urlretrieve(DEPTH_URL, model + ".part")
-        os.replace(model + ".part", model)
+        if not FETCH:
+            raise Missing("depth")
+        fetch_depth(model)
     sess = ort.InferenceSession(model, providers=["CPUExecutionProvider"])
     # sides multiples of 14 at about the wall's shape; bigger = finer edges, ~1.5 s on a laptop CPU
     w = 1036
@@ -85,7 +121,17 @@ def by_depth(img, src, level, cache):
 
 def by_model(img, model):
     from rembg import new_session, remove
-    mask = remove(img, session=new_session(model), only_mask=True).convert("L")
+    home = os.path.expanduser(os.environ["U2NET_HOME"])
+    here = any(os.path.exists(os.path.join(home, d, model + ".onnx")) for d in ("", "models/" + model))
+    if not here and not FETCH:
+        raise Missing(model)
+    try:
+        session = new_session(model)
+    except Exception as e:
+        if here:
+            raise
+        raise DownloadFailed(e) from e
+    mask = remove(img, session=session, only_mask=True).convert("L")
     hist = mask.histogram()
     # a model that's sure marks its subject near-white; a grey haze is a guess that would only fade the clock
     if sum(hist[220:]) / sum(hist) < 0.01:
@@ -164,4 +210,11 @@ def main():
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    try:
+        sys.exit(main())
+    except Missing as e:
+        print(f"model missing: {e}", file=sys.stderr)
+        sys.exit(6)
+    except DownloadFailed as e:
+        print(f"download failed: {e}", file=sys.stderr)
+        sys.exit(5)

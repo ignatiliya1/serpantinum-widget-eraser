@@ -22,11 +22,13 @@ The brush works without anything else. For auto, run `setup.sh` from the plugin'
 plugin's own data folder.
 
 The first use downloads the models to `~/.rembg`: about 170 MB each for characters and for photos, 100 MB for distance.
+They come from GitHub and Hugging Face, and are checked after the download.
 Your wallpaper never leaves the computer.
 
 ## Permissions
 
 - **Run commands**: starts `cutout.py`, which finds the subject. Only when a widget is on auto.
+- **Internet**: `cutout.py` downloads the models, only on the first use of auto. Nothing is uploaded.
 - **Wallpaper**: reads which wallpaper is on which screen.
 
 ## How it works

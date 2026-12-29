@@ -43,17 +43,20 @@ PluginMain {
 
     // ---- the erase button: one more control for every kind of widget
     function setTypes(map) { touching = true; WidgetRegistry.pluginTypes = map; touching = false; }
-    function addButtons() {
+    // fresh = the shell made its own entries anew (another language): start from those, ours hold the old names
+    function addButtons(fresh) {
         if (gone) return;
         let map = Object.assign({}, WidgetRegistry.pluginTypes), types = WidgetRegistry.types, changed = false;
         for (let key in types) {
-            let list = types[key].additionalSettings || [];
+            let type = fresh === true && WidgetRegistry.builtinTypes[key] || types[key];
+            let list = type.additionalSettings || [];
             if (list.some(x => x.mark === mark)) continue;
-            map[key] = Object.assign({}, types[key], { additionalSettings: list.concat([{ mark: mark, row: "top", component: buttonComp }]) });
+            map[key] = Object.assign({}, type, { additionalSettings: list.concat([{ mark: mark, row: "top", component: buttonComp }]) });
             changed = true;
         }
         if (changed) setTypes(map);
     }
+    function renewButtons() { addButtons(true); }
     function removeButtons() {
         let map = {}, all = WidgetRegistry.pluginTypes;
         for (let key in all) {
@@ -65,6 +68,7 @@ PluginMain {
     Connections {
         target: WidgetRegistry
         function onPluginTypesChanged() { if (!root.touching) Qt.callLater(root.addButtons); }
+        function onBuiltinTypesChanged() { Qt.callLater(root.renewButtons); }
     }
 
     // ---- the desktop's widgets

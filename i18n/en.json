@@ -15,9 +15,13 @@
   "reset": "Bring back all",
   "done": "Done",
   "busy": "Looking for the subject…",
+  "downloading": "Downloading what auto needs, this can take a few minutes…",
   "err_none": "Nothing stands out here, erase by hand",
   "err_setup": "Auto needs its tools: run setup.sh from the plugin's folder",
   "err_video": "Auto doesn't work on video wallpapers",
   "err_wall": "No wallpaper found",
+  "err_exec": "Auto may not run commands: allow it in the plugin's permissions",
+  "err_network": "Auto has to download a model first: allow internet in the plugin's permissions",
+  "err_download": "The download didn't work, check the internet connection",
   "err_failed": "Couldn't cut this one out"
 }

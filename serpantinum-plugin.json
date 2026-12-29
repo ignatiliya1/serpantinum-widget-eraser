@@ -21,7 +21,11 @@
   "i18n": "i18n",
   "permissions": [
     "exec",
+    "network",
     "wallpaper"
+  ],
+  "programs": [
+    "sh"
   ],
   "main": "Main.qml"
 }
