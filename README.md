@@ -2,7 +2,7 @@
 
 Erase parts of any [Serpantinum](https://serpantinum.dev) desktop widget, or put the wallpaper's character in front of it.
 
-![Widget eraser](preview.png)
+![The clock behind a bird from the wallpaper](desktop.jpg)
 
 ## Use
 
