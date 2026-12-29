@@ -1,0 +1,23 @@
+{
+  "name": "Widget eraser",
+  "description": "Erase parts of any desktop widget with a brush, or let auto put the wallpaper's character in front of it",
+  "erase": "Erase",
+  "restore": "Bring back",
+  "auto": "Auto",
+  "finds": "Finds: {kind}",
+  "kind_auto": "best guess",
+  "kind_anime": "drawn characters",
+  "kind_photo": "people and objects",
+  "kind_depth": "by distance",
+  "near": "Near",
+  "far": "Far",
+  "undo": "Undo",
+  "reset": "Bring back all",
+  "done": "Done",
+  "busy": "Looking for the subject…",
+  "err_none": "Nothing stands out here, erase by hand",
+  "err_setup": "Auto needs its tools: run setup.sh from the plugin's folder",
+  "err_video": "Auto doesn't work on video wallpapers",
+  "err_wall": "No wallpaper found",
+  "err_failed": "Couldn't cut this one out"
+}
